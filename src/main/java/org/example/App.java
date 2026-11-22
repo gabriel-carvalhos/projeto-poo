@@ -88,15 +88,26 @@ public class App extends Application {
         pesquisa.setPromptText("Digite a música desejada");
         pesquisa.setFocusTraversable(false);
         pesquisa.textProperty().addListener((obs, antigo, nova) -> {
-            biblioteca.filtrar(nova, gridMusicas, playlistAtual == null ? todasMusicas : playlistAtual.getMusicas());
+            List<Musica> base = (playlistAtual == null) ? todasMusicas : playlistAtual.getMusicas();
+
+            biblioteca.filtrar(nova, gridMusicas, base);
+
+            // garante que a msg esteja no grid sem duplicar (adicionar o mesmo nó duas vezes lança exceção)
+            gridMusicas.getChildren().remove(msg);
             gridMusicas.getChildren().add(msg);
 
-            if (!msg.isVisible()) {
-                msg.setText("Nenhum resultado encontrado com base na sua pesquisa");
-                msg.setVisible(gridMusicas.getChildren().size() - 1 == 0);
-                msg.setManaged(gridMusicas.getChildren().size() - 1 == 0);
+            // sobrou só a msg no grid = nenhum card foi exibido
+            boolean semResultados = gridMusicas.getChildren().size() == 1;
+
+            if (semResultados) {
+                msg.setText(base.isEmpty() ? (playlistAtual == null
+                        ? "Nenhuma música compatível foi encontrada nesta pasta."
+                        : "Esta playlist não tem músicas desta pasta. Arraste um card até ela ou use \"Adicionar músicas...\".")
+                        : "Nenhum resultado encontrado com base na sua pesquisa");
             }
 
+            msg.setVisible(semResultados);
+            msg.setManaged(semResultados);
         });
 
         cabecalho.setLeft(titulo);
